@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+*.user
+*.suo
+.vs/
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+
+# Environment & secrets
+appsettings.Development.json
+*.env
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,23 @@
+.history-page { display: flex; flex-direction: column; gap: 1.5rem; }
+
+h1 { font-size: 1.5rem; }
+.page-sub { color: var(--text-muted); margin-top: -.25rem; }
+
+.history-card { overflow-x: auto; }
+
+.loc-chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+.tag-chip { font-size: .7rem; }
+
+.row-active td { background: #eff6ff; }
+
+.loading-state { color: var(--text-muted); font-style: italic; padding: 1rem 0; }
+
+.empty-state { color: var(--text-muted); }
+
+.detail-section h2 {
+  font-size: 1.2rem;
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+}
+.date-sub { font-size: .85rem; color: var(--text-muted); font-weight: 400; }

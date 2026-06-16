@@ -1,0 +1,57 @@
+.app-header {
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+.brand { display: flex; align-items: center; gap: .5rem; }
+.brand-mark {
+  background: var(--primary);
+  color: #fff;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: .9rem;
+}
+.brand-name { font-weight: 700; font-size: 1.1rem; color: var(--text); }
+.brand-sub  { color: var(--text-muted); font-size: .8rem; }
+.app-nav { display: flex; gap: 1.5rem; }
+.app-nav a {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: .9rem;
+  padding: .25rem 0;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  text-decoration: none;
+}
+.app-nav a:hover,
+.app-nav a.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+.app-main {
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+  min-height: calc(100vh - 100px);
+}
+.app-footer {
+  background: #f1f5f9;
+  border-top: 1px solid var(--border);
+  padding: 1rem 0;
+  color: var(--text-muted);
+  font-size: .8rem;
+  text-align: center;
+}

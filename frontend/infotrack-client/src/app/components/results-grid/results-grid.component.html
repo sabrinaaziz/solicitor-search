@@ -1,0 +1,86 @@
+
+<div class="result-header card">
+  <div class="alert alert-success new-alert" *ngIf="result.newSolicitors.length">
+    🆕 <strong>{{ result.newSolicitors.length }} new solicitor(s)</strong> detected since last run:
+    {{ result.newSolicitors.slice(0, 3).join(', ') }}{{ result.newSolicitors.length > 3 ? '…' : '' }}
+  </div>
+</div>
+
+
+<div class="tab-bar">
+  <button [class.active]="activeTab==='report'" (click)="activeTab='report'">Report</button>
+  <button [class.active]="activeTab==='raw'"    (click)="activeTab='raw'">All Data</button>
+</div>
+
+
+<div class="card report-section" *ngIf="activeTab === 'report'">
+  <table>
+    <thead>
+      <tr>
+        <th>Firm</th>
+        <th>Address</th>
+        <th>Phone</th>
+      </tr>
+    </thead>
+    <tbody *ngFor="let loc of uniqueLocations">
+      <tr class="loc-group-header">
+        <td colspan="3">
+          <strong>{{ loc }}</strong>
+          <span class="badge badge-blue">{{ byLocation(loc).length }}</span>
+        </td>
+      </tr>
+      <tr *ngFor="let s of byLocation(loc)">
+        <td class="name-cell">
+          <a [href]="s.profileUrl || '#'" target="_blank">{{ s.name }}</a>
+        </td>
+        <td class="addr-cell">{{ s.address }}</td>
+        <td>
+          <a *ngIf="s.phone" [href]="'tel:' + s.phone">{{ s.phone }}</a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+
+<div class="card raw-section" *ngIf="activeTab === 'raw'">
+  <div class="filter-row">
+    <input
+      type="search"
+      class="filter-input"
+      placeholder="Filter by name or address…"
+      [(ngModel)]="filterText"
+    />
+    <select class="filter-select" [(ngModel)]="filterLocation">
+      <option value="">All locations</option>
+      <option *ngFor="let loc of uniqueLocations" [value]="loc">{{ loc }}</option>
+    </select>
+    <span class="badge badge-gray">{{ filtered.length }} results</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="sortable" (click)="toggleSort('name')">Name {{ sortIcon('name') }}</th>
+        <th class="sortable" (click)="toggleSort('location')">Location {{ sortIcon('location') }}</th>
+        <th>Address</th>
+        <th class="sortable" (click)="toggleSort('phone')">Phone {{ sortIcon('phone') }}</th>
+        <th class="sortable" (click)="toggleSort('rating')">Reviews {{ sortIcon('rating') }}</th>
+        <th>Links</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of filtered">
+        <td class="name-cell"><a [href]="s.profileUrl || '#'" target="_blank">{{ s.name }}</a></td>
+        <td><span class="badge badge-gray">{{ s.location }}</span></td>
+        <td class="addr-cell">{{ s.address }}</td>
+        <td>{{ s.phone }}</td>
+        <td><span class="badge badge-amber" *ngIf="s.rating">{{ s.rating | number }}</span></td>
+        <td class="links-cell">
+          <a *ngIf="s.website" [href]="s.website" target="_blank" class="link-icon" title="Website">🌐</a>
+          <a *ngIf="s.emailLink" [href]="'https://www.solicitors.com' + s.emailLink" target="_blank" class="link-icon" title="Enquire">✉</a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

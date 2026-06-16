@@ -1,0 +1,51 @@
+<div class="history-page">
+  <h1>Search History</h1>
+  <p class="page-sub">Previous scrape results. Click a row to view full results.</p>
+
+  <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
+  <div class="loading-state" *ngIf="loading">Loading history…</div>
+
+  <div class="empty-state card" *ngIf="!loading && !summaries.length && !error">
+    <p>No searches yet. Go to <strong>Search</strong> and run your first scrape.</p>
+  </div>
+
+  <div class="card history-card" *ngIf="summaries.length">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Date &amp; Time</th>
+          <th>Locations</th>
+          <th>Results</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of summaries" [class.row-active]="selectedId === s.id">
+          <td>{{ s.id }}</td>
+          <td>{{ s.searchDate | date:'d MMM y, HH:mm' }}</td>
+          <td>
+            <div class="loc-chips">
+              <span class="tag-chip" *ngFor="let loc of s.locations">{{ loc }}</span>
+            </div>
+          </td>
+          <td><span class="badge badge-blue">{{ s.totalResults }}</span></td>
+          <td>
+            <button class="btn btn-outline btn-sm" (click)="loadDetail(s.id)">View →</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="loading-state" *ngIf="detailLoading">Loading results…</div>
+
+  <div class="detail-section" *ngIf="selected">
+    <h2>
+      Results for search #{{ selected.historyId }}
+      <span class="date-sub">{{ selected.searchDate | date:'d MMM y, HH:mm' }}</span>
+    </h2>
+    <app-results-grid [result]="selected"></app-results-grid>
+  </div>
+</div>
