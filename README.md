@@ -1,6 +1,6 @@
 # InfoTrack – Solicitor Finder
 
-**Please use angular 10. It will not build on the latest version of angular. Used SQLLite as did not have the SQLExpress and local DB setup. Also used ADO.Net as this what I had experience with. Normally, I use stored procedures with full version of sql server but use embeded sql queris for this as was using sqLite.**
+**Please use angular 10. It will not build on the latest version of angular. Used SQLite as did not have the SQLExpress and local DB setup. Also used ADO.Net as this is what I have most experience with. Normally, I use stored procedures with full version of sql server but used embeded sql queris for this as was using sqLite.**
 
 **Known bugs:
 Address is not being returned by the scraper. Need to debug further to see what is causing this.**
