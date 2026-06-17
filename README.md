@@ -1,6 +1,6 @@
 # InfoTrack – Solicitor Finder
 
-A .NET 10 Web API + Angular 10 SPA that scrapes conveyancing solicitor data from [solicitors.com](https://www.solicitors.com) by location and presents a report with insights.
+A .NET 10 Web API + Angular 10 SPA that scrapes conveyancing solicitor data from [solicitors.com](https://www.solicitors.com) by location.
 
 ---
 
