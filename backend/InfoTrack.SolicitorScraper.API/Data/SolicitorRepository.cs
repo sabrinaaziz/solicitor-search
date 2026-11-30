@@ -56,7 +56,8 @@ public class SolicitorRepository(IDbConnectionFactory connectionFactory) : ISoli
                          EmailLink, Description, Rating, ProfileUrl, ScrapedAt)
                     VALUES
                         (@HistoryId, @Name, @Location, @Address, @Phone, @Website,
-                         @EmailLink, @Description, @Rating, @ProfileUrl, @ScrapedAt)";
+                         @EmailLink, @Description, @Rating, @ProfileUrl, @ScrapedAt);
+                    SELECT last_insert_rowid();";
                 cmd.Parameters.AddWithValue("@HistoryId", historyId);
                 cmd.Parameters.AddWithValue("@Name", s.Name);
                 cmd.Parameters.AddWithValue("@Location", s.Location);
@@ -68,7 +69,9 @@ public class SolicitorRepository(IDbConnectionFactory connectionFactory) : ISoli
                 cmd.Parameters.AddWithValue("@Rating", (object?)s.Rating ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ProfileUrl", (object?)s.ProfileUrl ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ScrapedAt", s.ScrapedAt.ToString("O"));
-                await cmd.ExecuteNonQueryAsync(ct);
+                // Write the generated keys back so the caller can return them in the search response.
+                s.Id = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+                s.SearchHistoryId = historyId;
             }
 
             tx.Commit();

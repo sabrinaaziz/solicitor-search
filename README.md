@@ -1,12 +1,8 @@
-# InfoTrack – Solicitor Finder
+# Solicitor Finder
 
-**Please use angular 10. It will not build on the latest version of angular. Used SQLite as did not have the SQLExpress and local DB setup. Also used ADO.Net as this is what I have most experience with. Normally, I use stored procedures with full version of sql server but used embeded sql queris for this as was using sqLite.**
+**Used SQLite**
 
-**Known bugs:
-Address is not being returned by the scraper. Need to debug further to see what is causing this.**
-
-
-A .NET 10 Web API + Angular 10 SPA that scrapes conveyancing solicitor data from [solicitors.com](https://www.solicitors.com) by location.
+A .NET 10 Web API + Angular 22 SPA that scrapes conveyancing solicitor data from [solicitors.com](https://www.solicitors.com) by location.
 
 ---
 
@@ -15,9 +11,9 @@ A .NET 10 Web API + Angular 10 SPA that scrapes conveyancing solicitor data from
 | Tool | Version |
 |------|---------|
 | .NET SDK | 10.0+ |
-| Node.js | 12+ |
-| npm | 6+ |
-| Angular CLI | `npm install -g @angular/cli@10` |
+| Node.js | 22.22.3+, 24.15+ or 26+ |
+| npm | 8+ |
+| Angular CLI | `npm install -g @angular/cli@22` (optional — `npm start` uses the project's local CLI) |
 
 No database installation required — SQLite is bundled with the application.
 
@@ -53,7 +49,7 @@ npm install
 ng serve
 ```
 
-> Built for **Angular 10**. Uses NgModule (not standalone components) and `*ngFor`/`*ngIf` directives.
+> Built with **Angular 22**: standalone components, signals, zoneless change detection and `@if`/`@for` control flow.
 
 Open **http://localhost:4200**.
 

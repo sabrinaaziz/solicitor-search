@@ -1,202 +1,146 @@
+using System.Net;
 using System.Text.RegularExpressions;
 
 namespace InfoTrack.SolicitorScraper.API.Services;
 
-public static class HtmlParser
+/// <summary>
+/// Regex-only scraper for solicitors.com location pages (no third-party HTML parser by design).
+///
+/// Each firm on the page is a <c>&lt;div class="result-item"&gt;</c> (featured) or
+/// <c>&lt;div class="result-item item-small"&gt;</c> (standard) block containing:
+/// <list type="bullet">
+///   <item><c>&lt;span class="h2"&gt;Firm name&lt;span class="rev-results"&gt;…(381)&lt;/span&gt;&lt;/span&gt;</c></item>
+///   <item><c>&lt;a href="/firm.html" class="link-map"&gt;…&lt;address&gt;…&lt;/address&gt;&lt;/a&gt;</c></item>
+///   <item><c>&lt;a href="tel:…"&gt;display number&lt;/a&gt;</c></item>
+///   <item><c>&lt;p&gt;description&lt;/p&gt;</c></item>
+///   <item>featured only: Email (enquiry-form.asp) and Website links</item>
+/// </list>
+/// </summary>
+public static partial class HtmlParser
 {
-    private static readonly Regex ScriptStylePattern = new(
-        @"<(script|style)[^>]*>.*?</(script|style)>",
-        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+    private const string BaseUrl = "https://www.solicitors.com";
 
-    private static readonly Regex HtmlTagPattern = new(
-        @"<[^>]+>", RegexOptions.Compiled);
+    private const RegexOptions Opts = RegexOptions.IgnoreCase | RegexOptions.Singleline;
 
-    private static readonly Regex HeadingPattern = new(
-        @"<h[23][^>]*>\s*(?:<a[^>]*>)?\s*([^<\r\n]{2,150}?)\s*(?:</a>)?\s*</h[23]>",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    // One firm block: from its opening div up to the next firm, an ad banner, the footer note, or the sidebar.
+    [GeneratedRegex(
+        @"<div\s+class=""result-item[^""]*"">(?<body>.*?)(?=<div\s+class=""result-item|<div\s+class=""banner-block|<div\s+class=""pad-mob|</aside|<aside|\z)",
+        Opts)]
+    private static partial Regex ResultItemPattern();
 
-    private static readonly Regex StrongPattern = new(
-        @"<strong[^>]*>\s*([^<]{2,150}?)\s*</strong>",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"<span\s+class=""h2"">\s*(?<name>[^<]+)", Opts)]
+    private static partial Regex NamePattern();
 
-    private static readonly Regex PhoneHrefPattern = new(
-        @"href=[""']tel:([^""']+)[""'][^>]*>([^<]*)</a>",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"class=""rev-results"">.*?\((?<count>\d{1,6})\)", Opts)]
+    private static partial Regex RatingPattern();
 
-    private static readonly Regex ProfileUrlPattern = new(
-        @"href=[""'](https://www\.solicitors\.com/(?!conveyancing|counties|specialists|enquiry|advertise|contact|privacy|cookie|appointing|work-experience)[a-z0-9\-'_]+\.html)[""'][^>]*>([^<]{3,300})</a>",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(
+        @"<a\s+[^>]*?href=""(?<url>[^""]+)""[^>]*class=""link-map""[^>]*>.*?<address>(?<address>.*?)</address>",
+        Opts)]
+    private static partial Regex AddressLinkPattern();
 
-    private static readonly Regex AnyProfileLinkPattern = new(
-        @"href=[""'](https://www\.solicitors\.com/[^""'#?]{3,80}\.html)[""'][^>]*>([^<]{5,300})</a>",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"<address>(?<address>.*?)</address>", Opts)]
+    private static partial Regex AddressPattern();
 
-    private static readonly Regex WebsiteLinkPattern = new(
-        @"href=[""'](https?://(?!www\.solicitors\.com|www\.national-accident-helpline)[^""']{5,500})[""']>(?:Website|website)</a>",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"href=""tel:(?<raw>[^""]+)""[^>]*>(?<display>[^<]*)</a>", Opts)]
+    private static partial Regex PhonePattern();
 
-    private static readonly Regex EmailLinkPattern = new(
-        @"href=[""']((?:https?://www\.solicitors\.com)?/enquiry-form\.asp[^""']*)[""']>Email</a>",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"<p>(?<text>.*?)</p>", Opts)]
+    private static partial Regex DescriptionPattern();
 
-    private static readonly Regex RatingPattern = new(
-        @"\((\d{1,5})\)", RegexOptions.Compiled);
+    [GeneratedRegex(@"href=""(?<url>[^""]*enquiry-form\.asp[^""]*)""", Opts)]
+    private static partial Regex EmailLinkPattern();
 
-    private static readonly Regex UkPostcodePattern = new(
-        @"[A-Z]{1,2}\d{1,2}[A-Z]?\s*\d[A-Z]{2}",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"<a\s+[^>]*?href=""(?<url>https?://[^""]+)""[^>]*>(?:\s*<i[^>]*></i>)?\s*Website\s*</a>", Opts)]
+    private static partial Regex WebsitePattern();
 
-    private static readonly Regex ParagraphPattern = new(
-        @"<p[^>]*>\s*([^<]{20,}?)\s*</p>",
-        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+    [GeneratedRegex(@"<[^>]+>")]
+    private static partial Regex HtmlTagPattern();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespacePattern();
+
+    [GeneratedRegex(@"[\s,]+$")]
+    private static partial Regex TrailingSeparatorPattern();
 
     public static IEnumerable<ScrapedSolicitor> ParseSolicitors(string html, string location)
     {
-        html = ScriptStylePattern.Replace(html, string.Empty);
-        html = ExtractResultsSection(html);
-
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (Match phoneMatch in PhoneHrefPattern.Matches(html))
+        foreach (Match item in ResultItemPattern().Matches(html))
         {
-            var rawPhone = phoneMatch.Groups[1].Value.Trim().Replace(" ", "").Replace("-", "");
-            var pos = phoneMatch.Index;
+            var body = item.Groups["body"].Value;
 
-            var backStart = Math.Max(0, pos - 1200);
-            var backHtml = html[backStart..pos];
-            var fwdEnd = Math.Min(html.Length, pos + phoneMatch.Length + 1600);
-            var fwdHtml = html[(pos + phoneMatch.Length)..fwdEnd];
+            var name = CleanText(Capture(NamePattern(), body, "name"));
+            if (string.IsNullOrEmpty(name)) continue;
 
-            var name = ExtractLastHeading(backHtml) ?? ExtractLastStrong(backHtml);
-            if (string.IsNullOrWhiteSpace(name)) continue;
+            string? profileUrl = null;
+            string? address;
+            var addressLink = AddressLinkPattern().Match(body);
+            if (addressLink.Success)
+            {
+                profileUrl = ToAbsoluteUrl(addressLink.Groups["url"].Value);
+                address = addressLink.Groups["address"].Value;
+            }
+            else
+            {
+                address = Capture(AddressPattern(), body, "address");
+            }
+            address = TrailingSeparatorPattern().Replace(CleanText(address), string.Empty);
 
-            name = CleanText(name);
-            if (!seen.Add($"{name}|{rawPhone}")) continue;
+            string? phone = null;
+            var phoneMatch = PhonePattern().Match(body);
+            if (phoneMatch.Success)
+            {
+                var display = CleanText(phoneMatch.Groups["display"].Value);
+                phone = display.Length > 0 ? display : WebUtility.HtmlDecode(phoneMatch.Groups["raw"].Value).Trim();
+            }
 
-            var (profileUrl, address) = ExtractProfileInfo(backHtml + fwdHtml);
+            if (!seen.Add($"{name}|{address}|{phone}")) continue;
+
+            int? rating = int.TryParse(Capture(RatingPattern(), body, "count"), out var r) ? r : null;
+            var emailLink = Capture(EmailLinkPattern(), body, "url");
+            var website = Capture(WebsitePattern(), body, "url");
 
             yield return new ScrapedSolicitor
             {
                 Name = name,
                 Location = location,
-                Phone = phoneMatch.Groups[2].Value.Trim() is { Length: > 0 } d ? d : rawPhone,
-                Address = CleanText(address),
-                Description = CleanText(ExtractFirstParagraph(fwdHtml)),
-                Website = ExtractWebsite(fwdHtml),
-                EmailLink = ExtractEmailLink(fwdHtml),
-                Rating = ExtractLastRating(backHtml),
+                Phone = phone,
+                Address = NullIfEmpty(address),
+                Description = NullIfEmpty(CleanText(Capture(DescriptionPattern(), body, "text"))),
+                Website = website is null ? null : WebUtility.HtmlDecode(website),
+                EmailLink = emailLink is null ? null : ToAbsoluteUrl(emailLink),
+                Rating = rating,
                 ProfileUrl = profileUrl
             };
         }
     }
 
-    private static string ExtractResultsSection(string html)
+    private static string? Capture(Regex pattern, string input, string group)
     {
-        var startMarkers = new[] { "Search Results", "<h5>Search", "<h4>Search", "id=\"results\"" };
-        foreach (var marker in startMarkers)
-        {
-            var idx = html.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-            if (idx >= 0) { html = html[idx..]; break; }
-        }
-
-        var endMarkers = new[] { "Areas of law in", "id=\"footer\"", "<footer" };
-        foreach (var marker in endMarkers)
-        {
-            var idx = html.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-            if (idx > 0) { html = html[..idx]; break; }
-        }
-
-        return html;
+        var m = pattern.Match(input);
+        return m.Success ? m.Groups[group].Value : null;
     }
 
-    private static string? ExtractLastHeading(string html)
+    private static string ToAbsoluteUrl(string url)
     {
-        string? last = null;
-        foreach (Match m in HeadingPattern.Matches(html)) last = m.Groups[1].Value;
-        return last;
-    }
-
-    private static string? ExtractLastStrong(string html)
-    {
-        string? last = null;
-        foreach (Match m in StrongPattern.Matches(html)) last = m.Groups[1].Value;
-        return last;
-    }
-
-    private static int? ExtractLastRating(string html)
-    {
-        int? last = null;
-        foreach (Match m in RatingPattern.Matches(html))
-            if (int.TryParse(m.Groups[1].Value, out var r)) last = r;
-        return last;
-    }
-
-    private static (string? profileUrl, string? address) ExtractProfileInfo(string html)
-    {
-        string? profileUrl = null;
-        string? address = null;
-        string? commaFallback = null;
-
-        foreach (Match m in ProfileUrlPattern.Matches(html))
-        {
-            var url = m.Groups[1].Value.Trim();
-            var text = m.Groups[2].Value.Trim();
-            profileUrl ??= url;
-            if (UkPostcodePattern.IsMatch(text))
-            {
-                address = text;
-                profileUrl = url;
-                break;
-            }
-            if (commaFallback == null && text.Contains(','))
-                commaFallback = text;
-        }
-
-        if (address == null)
-        {
-            foreach (Match m in AnyProfileLinkPattern.Matches(html))
-            {
-                var url = m.Groups[1].Value.Trim();
-                var text = m.Groups[2].Value.Trim();
-                profileUrl ??= url;
-                if (UkPostcodePattern.IsMatch(text))
-                {
-                    address = text;
-                    profileUrl = url;
-                    break;
-                }
-                if (commaFallback == null && text.Contains(','))
-                    commaFallback = text;
-            }
-        }
-
-        return (profileUrl, address ?? commaFallback);
-    }
-
-    private static string? ExtractFirstParagraph(string html)
-    {
-        var m = ParagraphPattern.Match(html);
-        return m.Success ? m.Groups[1].Value : null;
-    }
-
-    private static string? ExtractWebsite(string html)
-    {
-        var m = WebsiteLinkPattern.Match(html);
-        return m.Success ? m.Groups[1].Value.Trim() : null;
-    }
-
-    private static string? ExtractEmailLink(string html)
-    {
-        var m = EmailLinkPattern.Match(html);
-        return m.Success ? m.Groups[1].Value.Trim() : null;
+        url = WebUtility.HtmlDecode(url).Trim();
+        if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            return url;
+        return BaseUrl + (url.StartsWith('/') ? url : "/" + url);
     }
 
     private static string CleanText(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return string.Empty;
-        text = HtmlTagPattern.Replace(text, " ");
-        return Regex.Replace(text, @"\s+", " ").Trim();
+        text = HtmlTagPattern().Replace(text, " ");
+        text = WebUtility.HtmlDecode(text);
+        return WhitespacePattern().Replace(text, " ").Trim();
     }
+
+    private static string? NullIfEmpty(string s) => s.Length == 0 ? null : s;
 }
 
 public class ScrapedSolicitor

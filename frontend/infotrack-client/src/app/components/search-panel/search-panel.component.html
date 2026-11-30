@@ -1,54 +1,53 @@
 <div class="search-page">
 
-  
   <div class="card search-card">
     <h1 class="page-title">Solicitor Search</h1>
-    
 
-    
     <div class="loc-section">
-      
       <div class="chips-row">
-        <span class="tag-chip" *ngFor="let loc of locations">
-          {{ loc }}
-          <button type="button" (click)="removeLocation(loc)" title="Remove">×</button>
-        </span>
-        <span class="empty-msg" *ngIf="!locations.length">No locations — add one below</span>
+        @for (loc of locations(); track loc) {
+          <span class="tag-chip">
+            {{ loc }}
+            <button type="button" (click)="removeLocation(loc)" title="Remove">×</button>
+          </span>
+        } @empty {
+          <span class="empty-msg">No locations — add one below</span>
+        }
       </div>
 
-      
       <div class="add-row">
         <input
+          #cityInput
           type="text"
           class="loc-input"
           placeholder="Add a city (e.g. Reading)"
-          [(ngModel)]="newLocation"
-          (keydown)="onKeydown($event)"
+          (keydown.enter)="addLocation(cityInput)"
           maxlength="80"
         />
-        <button class="btn btn-outline btn-sm" type="button" (click)="addLocation()">+ Add</button>
+        <button class="btn btn-outline btn-sm" type="button" (click)="addLocation(cityInput)">+ Add</button>
       </div>
     </div>
 
-    
     <div class="action-row">
       <button
         class="btn btn-primary"
-        [disabled]="loading || !locations.length"
+        [disabled]="loading() || !locations().length"
         (click)="runSearch()"
       >
-        <span class="spinner" *ngIf="loading"></span>
-        <span>{{ loading ? 'getting data…' : 'Search' }}</span>
+        @if (loading()) {
+          <span class="spinner"></span>
+        }
+        <span>{{ loading() ? 'getting data…' : 'Search' }}</span>
       </button>
-
-  
     </div>
   </div>
 
-  
-  <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+  @if (error()) {
+    <div class="alert alert-danger">{{ error() }}</div>
+  }
 
-  
-  <app-results-grid *ngIf="result" [result]="result"></app-results-grid>
+  @if (result(); as res) {
+    <app-results-grid [result]="res" />
+  }
 
 </div>
